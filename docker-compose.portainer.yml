@@ -1,0 +1,51 @@
+# Portainer Git stack / Docker Standalone. Use a fresh database volume.
+# Set LB_ADMIN_EMAIL, LB_INSTALL_PASSWORD, LB_DATABASE_PASSWORD and MYSQL_ROOT_PASSWORD in Portainer.
+# Open http://192.168.20.194:18900/Web/install/ and create both the database and user.
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}"
+      MARIADB_ROOT_HOST: "%"
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  librebooking:
+    image: librebooking/librebooking:latest
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "192.168.20.194:18900:8080"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      LB_DEFAULT_TIMEZONE: Asia/Ho_Chi_Minh
+      LB_SCRIPT_URL: "http://192.168.20.194:18900/Web"
+      LB_ADMIN_EMAIL: "${LB_ADMIN_EMAIL:?Set LB_ADMIN_EMAIL}"
+      LB_INSTALL_PASSWORD: "${LB_INSTALL_PASSWORD:?Set LB_INSTALL_PASSWORD}"
+      LB_DATABASE_TYPE: mysql
+      LB_DATABASE_HOSTSPEC: db
+      LB_DATABASE_NAME: librebooking
+      LB_DATABASE_USER: lb_user
+      LB_DATABASE_PASSWORD: "${LB_DATABASE_PASSWORD:?Set LB_DATABASE_PASSWORD}"
+      LB_LOGGING_FOLDER: /var/log/librebooking
+      LB_LOGGING_LEVEL: "none"
+      LB_LOGGING_SQL: "false"
+    volumes:
+      - app_config:/config
+      - uploads:/var/www/html/Web/uploads
+
+volumes:
+  db_data:
+  app_config:
+  uploads:
