@@ -10,7 +10,7 @@ services:
       MARIADB_ROOT_HOST: "%"
       TZ: Asia/Ho_Chi_Minh
     volumes:
-      - db_data:/var/lib/mysql
+      - db_data_v2:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -46,6 +46,6 @@ services:
       - uploads:/var/www/html/Web/uploads
 
 volumes:
-  db_data:
+  db_data_v2:
   app_config:
   uploads:
